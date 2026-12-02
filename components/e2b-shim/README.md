@@ -2,7 +2,7 @@
 
 `components/e2b-shim` is the optional component proposed by [OSEP-0027](https://github.com/opensandbox-group/OpenSandbox/blob/main/oseps/0027-optional-e2b-compatibility.md). This README describes the current development implementation only. It stays out of the docs site until the proof of concept works end to end.
 
-> **Local implementation only.** The lifecycle adapter supports the Gate 1a create/delete slice with private envd initialization; the thin router forwards authenticated envd traffic through native endpoints. Local tests use fake native and envd servers. No real E2B SDK, envd, or Fast Sandbox combination has been validated; this is not a deployment recipe or a compatibility commitment.
+> **Local implementation only.** The lifecycle adapter supports the Gate 1a create/delete slice with private envd initialization; the thin router forwards authenticated envd traffic through native endpoints. Local unit tests use fake native and envd servers. The isolated development loop has also exercised unmodified `e2b==2.62.1` with source-built envd `f32ee8a2` and a fake native backend; see [development instructions and platform limits](DEVELOPMENT.md#isolated-real-envd-sdk-loop). Fast Sandbox and a real native lifecycle backend remain unvalidated; this is not a deployment recipe or a compatibility commitment.
 
 Development commands and dependency guidelines: [DEVELOPMENT.md](DEVELOPMENT.md)
 
@@ -93,7 +93,7 @@ The required `default_user` must match `^[a-z_][a-z0-9_-]{0,31}$`; explicit `roo
 | `templateID` | Accept | Required non-empty JSON string; resolved against approved, ready, profile-compatible `templates` (`template_id` or `aliases`) and recorded by canonical `revision`. |
 | `timeout` | Accept | Optional JSON integer seconds (`timeout_default_seconds` = `300` when omitted); must satisfy `timeout_min_seconds`..effective template/profile max without clamping or rounding; `null`, booleans, floats (including `60.0`), scientific notation, strings, and overflow are rejected. |
 | `metadata` | Accept | Optional `map[string]string` (`{}` or omitted accepted; `null`, non-object, duplicate keys, or non-string values rejected); keys must be 1–63 character Fast Sandbox DNS labels (`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`) outside reserved `opensandbox.io/` and `e2b-shim-` prefixes, and values must be 1–63 character label values (`^[A-Za-z0-9]([-_.A-Za-z0-9]*[A-Za-z0-9])?$`). |
-| `envVars` | Accept | Optional `map[string]string` (`{}` or omitted accepted; `null`, non-object, duplicate keys, or non-string values rejected); keys must be non-empty without `=` or NUL bytes, and values must contain no NUL bytes. Planned for private envd `POST /init` rather than native template-mode `env` overrides; untested against real envd and Fast Sandbox until E8/E10. |
+| `envVars` | Accept | Optional `map[string]string` (`{}` or omitted accepted; `null`, non-object, duplicate keys, or non-string values rejected); keys must be non-empty without `=` or NUL bytes, and values must contain no NUL bytes. The adapter passes these values to envd in its private `POST /init` request. The isolated SDK check uses the default environment. |
 | `autoPause` | Accept default only | Omitted or `false` accepted; `true` rejected (`ErrUnsupportedOption`) because automatic pause on timeout is excluded from Gate 1a; `null` or non-boolean rejected. |
 | `autoPauseMemory` | Reject | Omitted only; any explicit value (`true`, `false`, `null`, etc.) rejected (`ErrUnsupportedOption`) because auto-pause snapshot modes are excluded. |
 | `autoResume` | Reject | Omitted only; any explicit value rejected (`ErrUnsupportedOption`) because automatic resume is excluded. |
@@ -149,7 +149,7 @@ Client access to `/envs`, `/metrics`, `/init`, `/upgrade`, `/freeze`, `/unfreeze
 ## Limitations
 
 - `defaultWorkdir` is not set; the envd default applies.
-- The pinned SDK candidate `e2b==2.62.1`, real envd `0.8.0`, and Fast Sandbox backends remain untested.
+- The SDK and source-built envd were tested together with a fake native backend. End-to-end verification with the native lifecycle server on KVM-backed Fast Sandbox is pending. The isolated run did not exercise the official envd release binary or native Linux/amd64 hardware.
 - `/healthz` is liveness only.
 - `timeout_max_seconds` is not checked against the native server.
 - Template mappings are not checked against native templates.

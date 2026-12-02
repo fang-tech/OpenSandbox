@@ -19,8 +19,13 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
+	"runtime"
 	"sync"
+	"sync/atomic"
 	"testing"
+
+	"github.com/alibaba/opensandbox/e2b-shim/internal/fakeenvd"
 )
 
 func TestLifecycle(t *testing.T) {
@@ -83,3 +88,77 @@ func TestOutputFailure(t *testing.T) {
 type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
+func TestSingleAllocation(t *testing.T) {
+	var initCalls atomic.Int32
+	daemon := fakeenvd.New(fakeenvd.Config{})
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/init" {
+			initCalls.Add(1)
+		}
+		daemon.ServeHTTP(w, r)
+	}))
+	defer upstream.Close()
+	var out bytes.Buffer
+	closeStack, err := startWithEndpoint(&out, upstream.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeStack()
+	var c map[string]string
+	if err := json.Unmarshal(out.Bytes(), &c); err != nil {
+		t.Fatal(err)
+	}
+	var id string
+	for attempt := range 3 {
+		if attempt == 2 {
+			req, _ := http.NewRequest(http.MethodDelete, c["api_url"]+"/sandboxes/"+id, nil)
+			req.Header.Set("X-API-KEY", c["api_key"])
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			if resp.StatusCode != 204 {
+				t.Fatalf("kill = %d", resp.StatusCode)
+			}
+		}
+		req, _ := http.NewRequest(http.MethodPost, c["api_url"]+"/v2/sandboxes", bytes.NewBufferString(`{"templateID":"base","timeout":60}`))
+		req.Header.Set("X-API-KEY", c["api_key"])
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if attempt == 0 {
+			var body struct {
+				ID string `json:"sandboxID"`
+			}
+			err := json.NewDecoder(resp.Body).Decode(&body)
+			id = body.ID
+			if err != nil || resp.StatusCode != 201 || id == "" {
+				t.Fatalf("first create = %d, %v", resp.StatusCode, err)
+			}
+		} else {
+			var body struct {
+				ErrorCode string `json:"error_code"`
+			}
+			err := json.NewDecoder(resp.Body).Decode(&body)
+			if err != nil || resp.StatusCode != http.StatusConflict || body.ErrorCode != "lifecycle_conflict" {
+				t.Fatalf("repeat create = %d, error_code = %q, decode error = %v", resp.StatusCode, body.ErrorCode, err)
+			}
+		}
+		resp.Body.Close()
+		if calls := initCalls.Load(); calls != 1 {
+			t.Fatalf("after create attempt %d: got %d envd init calls, want 1", attempt+1, calls)
+		}
+	}
+}
+
+func TestRealIsolationRejectsHost(t *testing.T) {
+	if runtime.GOOS == "linux" {
+		t.Skip("host refusal check requires non-Linux host")
+	}
+	if err := realIsolation(); err == nil {
+		t.Fatal("accepted host execution")
+	}
+}

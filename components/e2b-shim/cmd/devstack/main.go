@@ -38,7 +38,9 @@ import (
 )
 
 // start uses only exclusive loopback listeners; no control API is mounted.
-func start(out io.Writer) (closeStack func(), err error) {
+func start(out io.Writer) (func(), error) { return startWithEndpoint(out, "") }
+
+func startWithEndpoint(out io.Writer, endpoint string) (closeStack func(), err error) {
 	var servers []*httptest.Server
 	closeStack = func() {
 		for i := len(servers) - 1; i >= 0; i-- {
@@ -74,7 +76,25 @@ func start(out io.Writer) (closeStack func(), err error) {
 		e.ServeHTTP(w, r)
 	}))
 	fn := fakenative.New(fakenative.Config{APIKey: "devstack-native-test-only", DefaultEndpointBase: upstream.URL, DefaultTemplates: []fakenative.TemplateSpec{{ID: "native-base", Ready: true, InitialState: native.StateRunning}}})
-	backend := serve(fn.Handler())
+	backendHandler := fn.Handler()
+	if endpoint != "" {
+		fn = fakenative.New(fakenative.Config{APIKey: "devstack-native-test-only", DefaultEndpointBase: endpoint, DefaultTemplates: []fakenative.TemplateSpec{{ID: "native-base", Ready: true, InitialState: native.StateRunning}}})
+		var allocated bool
+		backendHandler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost && r.URL.Path == "/v1/sandboxes" {
+				mu.Lock()
+				used := allocated
+				allocated = true
+				mu.Unlock()
+				if used {
+					http.Error(w, "single allocation fixture exhausted", http.StatusConflict)
+					return
+				}
+			}
+			fn.Handler().ServeHTTP(w, r)
+		})
+	}
+	backend := serve(backendHandler)
 	env := map[string]string{
 		"E2B_SHIM_NATIVE_API_URL": backend.URL + "/v1", "E2B_SHIM_ADAPTER_ID": "devstack", "E2B_SHIM_HMAC_KEY_VERSION": "v1",
 		"E2B_SHIM_TIMEOUT_MAX_SECONDS": "3600", "E2B_SHIM_ADAPTER_API_KEY": "devstack-public-test-key", "E2B_SHIM_NATIVE_API_KEY": "devstack-native-test-only", "E2B_SHIM_HMAC_KEY": "devstack-hmac-test-only",
@@ -104,6 +124,13 @@ func start(out io.Writer) (closeStack func(), err error) {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--real-envd" {
+		if err := runReal(); err != nil {
+			os.Stderr.WriteString(err.Error() + "\n")
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) != 1 {
 		os.Stderr.WriteString("usage: devstack (local fixtures only)\n")
 		os.Exit(2)
