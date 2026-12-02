@@ -197,7 +197,39 @@ func (c *Client) GetEndpoint(ctx context.Context, sandboxID string, port int) (*
 	if w.Endpoint == "" || hasWhitespaceOrControl(w.Endpoint) {
 		return nil, ambiguousBodyError(op, resp, "native: endpoint response missing or invalid endpoint field")
 	}
-	return &Endpoint{URL: w.Endpoint, Headers: maps.Clone(w.Headers)}, nil
+	endpoint, err := normalizeEndpoint(w.Endpoint, c.baseURL)
+	if err != nil {
+		return nil, ambiguousBodyError(op, resp, "native: invalid endpoint response")
+	}
+	return &Endpoint{URL: endpoint, Headers: maps.Clone(w.Headers)}, nil
+}
+
+// normalizeEndpoint accepts the native authority/path wire format and legacy absolute URLs.
+func normalizeEndpoint(raw, base string) (string, error) {
+	bad := errors.New("native: invalid endpoint")
+	if raw == "" || hasWhitespaceOrControl(raw) || strings.ContainsAny(raw, "\\#") {
+		return "", bad
+	}
+	if !strings.Contains(raw, "://") {
+		if strings.HasPrefix(raw, "/") {
+			return "", bad
+		}
+		api, err := url.Parse(base)
+		if err != nil || (api.Scheme != "http" && api.Scheme != "https") {
+			return "", bad
+		}
+		raw = api.Scheme + "://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil || u.Opaque != "" || u.Fragment != "" {
+		return "", bad
+	}
+	if port := u.Port(); port != "" || strings.HasSuffix(u.Host, ":") {
+		if n, err := strconv.ParseUint(port, 10, 16); err != nil || n == 0 {
+			return "", bad
+		}
+	}
+	return u.String(), nil
 }
 
 func (c *Client) PatchMetadata(ctx context.Context, sandboxID string, patch MetadataPatch) (*Sandbox, error) {

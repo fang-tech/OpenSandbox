@@ -69,7 +69,7 @@ func TestAdapterInitialization(t *testing.T) {
 					fake.ServeHTTP(w, r)
 				}))
 				t.Cleanup(es.Close)
-				fn.SetEndpoint(ids[n], adapter.EnvdPort, native.Endpoint{URL: es.URL, Headers: map[string]string{"OpenSandbox-Ingress-To": "test-route-header"}})
+				fn.SetEndpoint(ids[n], adapter.EnvdPort, native.Endpoint{URL: strings.TrimPrefix(es.URL, "http://"), Headers: map[string]string{"OpenSandbox-Ingress-To": "test-route-header"}})
 			}
 			ns := httptest.NewServer(fn.Handler())
 			t.Cleanup(ns.Close)

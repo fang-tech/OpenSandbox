@@ -80,7 +80,7 @@ func setup(t *testing.T, data http.Handler, ttl time.Duration) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fn.SetEndpoint(sbx.ID, adapter.EnvdPort, native.Endpoint{URL: es.URL})
+	fn.SetEndpoint(sbx.ID, adapter.EnvdPort, native.Endpoint{URL: strings.TrimPrefix(es.URL, "http://")})
 	deriver, _ := rules.NewTokenDeriver(cfg.HMACKey, cfg.HMACKeyVersion, cfg.AdapterID)
 	token, _ := deriver.Derive(sbx.ID)
 	if _, err := envdinit.New(nil).Initialize(context.Background(), adapter.EnvdInitRequest{
