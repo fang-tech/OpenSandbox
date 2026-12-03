@@ -497,15 +497,15 @@ func (h *Handler) handleDelete(w http.ResponseWriter, r *http.Request, start tim
 }
 
 func (h *Handler) waitForRunning(ctx context.Context, sandboxID string, initialState native.State) error {
-	if initialState == native.StateRunning {
-		return nil
-	}
-	if initialState != native.StatePending {
+	if initialState != native.StateRunning && initialState != native.StatePending {
 		return fmt.Errorf("adapter: unexpected initial sandbox state %q", initialState)
 	}
 	waitCtx, cancel := context.WithTimeout(ctx, h.readinessTimeout)
 	defer cancel()
-	timer := time.NewTimer(h.readinessPollInterval)
+	// POST can report FastPath Running before the GET/CR projection used by
+	// the router converges. Always read that projection, without an initial
+	// poll delay; POST Running is not sufficient evidence for admission.
+	timer := time.NewTimer(0)
 	defer timer.Stop()
 
 	for {

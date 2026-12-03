@@ -152,6 +152,7 @@ type harness struct {
 
 type harnessOpts struct {
 	compatPrefix, domain                    string
+	nativeHandler                           func(*fakenative.Server) http.Handler
 	retainTerminated                        *bool
 	readinessTimeout, readinessPollInterval time.Duration
 	maxBodyBytes                            int64
@@ -169,7 +170,11 @@ func newHarness(t *testing.T, ho harnessOpts) *harness {
 	fn.SetEndpoint("*", adapter.EnvdPort, native.Endpoint{
 		URL: "http://127.0.0.1:49983", Headers: map[string]string{"OpenSandbox-Ingress-To": testIngressToken},
 	})
-	nativeSrv := httptest.NewServer(fn.Handler())
+	nativeHandler := fn.Handler()
+	if ho.nativeHandler != nil {
+		nativeHandler = ho.nativeHandler(fn)
+	}
+	nativeSrv := httptest.NewServer(nativeHandler)
 	t.Cleanup(nativeSrv.Close)
 
 	readyFalse, compatFalse, cappedMax := false, false, int64(600)
@@ -842,13 +847,14 @@ func TestDeleteTwoConditionMatrix(t *testing.T) {
 			retainVal := retain
 			h := newHarness(t, harnessOpts{retainTerminated: &retainVal})
 			id := createOneSandbox(t, h)
+			before := h.fakeNative.Stats()
 			h.fakeNative.AddFault(fakenative.FaultRule{Operation: "delete", SandboxID: id, Remaining: 1, DropAfterExecute: true})
 			resp, raw := h.do(t, http.MethodDelete, "/compat/e2b/sandboxes/"+id, testAdapterAPIKey, "")
 			if resp.StatusCode != http.StatusNoContent || len(raw) != 0 {
 				t.Fatalf("retain=%v: status=%d body=%q, want 204", retainVal, resp.StatusCode, string(raw))
 			}
-			if st := h.fakeNative.Stats(); st.Delete != 1 || st.Get != 2 {
-				t.Fatalf("retain=%v: stats=%+v, want Delete=1 Get=2", retainVal, st)
+			if st := h.fakeNative.Stats(); st.Delete != 1 || st.Get-before.Get != 2 {
+				t.Fatalf("retain=%v: stats=%+v, want Delete=1 and 2 additional GETs", retainVal, st)
 			}
 		}
 	})
@@ -856,11 +862,12 @@ func TestDeleteTwoConditionMatrix(t *testing.T) {
 	t.Run("ambiguous_delete_drop_before_execute_still_running_returns_503_no_retry", func(t *testing.T) {
 		h := newHarness(t, harnessOpts{})
 		id := createOneSandbox(t, h)
+		before := h.fakeNative.Stats()
 		h.fakeNative.AddFault(fakenative.FaultRule{Operation: "delete", SandboxID: id, Remaining: 1, DropBeforeExecute: true})
 		resp, raw := h.do(t, http.MethodDelete, "/compat/e2b/sandboxes/"+id, testAdapterAPIKey, "")
 		assertAPIError(t, resp, raw, http.StatusServiceUnavailable, "delete_outcome_ambiguous", true)
-		if st := h.fakeNative.Stats(); st.Delete != 0 || st.Get != 2 {
-			t.Fatalf("stats = %+v, want Delete=0 Get=2 (zero replay)", st)
+		if st := h.fakeNative.Stats(); st.Delete != 0 || st.Get-before.Get != 2 {
+			t.Fatalf("stats = %+v, want Delete=0 and 2 additional GETs (zero replay)", st)
 		}
 		if openNow, _ := h.admission.IsOpen(context.Background(), id); openNow {
 			t.Fatal("admission must stay closed after ambiguous delete")
