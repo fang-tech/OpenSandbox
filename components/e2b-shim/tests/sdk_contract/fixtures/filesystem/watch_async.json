@@ -1,0 +1,337 @@
+{
+  "scenario": "watch_async",
+  "sdk_version": "2.62.1",
+  "envd": "0.8.0 f32ee8a",
+  "http_version": "1.1",
+  "evidence": "measured: unmodified SDK -> transparent recorder -> real envd, no router",
+  "sdk_result": {
+    "events": [
+      [
+        "create",
+        "f0"
+      ],
+      [
+        "chmod",
+        "f0"
+      ],
+      [
+        "write",
+        "f0"
+      ],
+      [
+        "create",
+        "f1"
+      ],
+      [
+        "chmod",
+        "f1"
+      ],
+      [
+        "write",
+        "f1"
+      ],
+      [
+        "create",
+        "f2"
+      ],
+      [
+        "chmod",
+        "f2"
+      ],
+      [
+        "write",
+        "f2"
+      ]
+    ]
+  },
+  "transactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/MakeDir",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/watch_async"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "entry": {
+              "name": "watch_async",
+              "type": "FILE_TYPE_DIRECTORY",
+              "path": "/home/user/contract/watch_async",
+              "size": "4096",
+              "mode": 493,
+              "permissions": "drwxr-xr-x",
+              "owner": "user",
+              "group": "user",
+              "modifiedTime": "2026-12-08T10:19:46.119482939Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/WatchDir",
+        "headers": {
+          "keepalive-ping-interval": "50",
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "connect-accept-encoding": "identity",
+          "connect-content-encoding": "identity",
+          "content-type": "application/connect+json",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*",
+          "accept-encoding": "zstd,gzip,br"
+        },
+        "body": {
+          "frames": [
+            {
+              "flags": 0,
+              "json": {
+                "path": "/home/user/contract/watch_async"
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "connect-accept-encoding": "gzip",
+          "content-type": "application/connect+json",
+          "vary": "Origin"
+        },
+        "frames": [
+          {
+            "flags": 0,
+            "json": {
+              "start": {}
+            },
+            "after": 1
+          },
+          {
+            "flags": 0,
+            "json": {
+              "filesystem": {
+                "name": "f0",
+                "type": "EVENT_TYPE_CREATE"
+              }
+            },
+            "after": 1
+          },
+          {
+            "flags": 0,
+            "json": {
+              "filesystem": {
+                "name": "f0",
+                "type": "EVENT_TYPE_CHMOD"
+              }
+            },
+            "after": 1
+          },
+          {
+            "flags": 0,
+            "json": {
+              "filesystem": {
+                "name": "f0",
+                "type": "EVENT_TYPE_WRITE"
+              }
+            },
+            "after": 1
+          },
+          {
+            "flags": 0,
+            "json": {
+              "filesystem": {
+                "name": "f1",
+                "type": "EVENT_TYPE_CREATE"
+              }
+            },
+            "after": 2
+          },
+          {
+            "flags": 0,
+            "json": {
+              "filesystem": {
+                "name": "f1",
+                "type": "EVENT_TYPE_CHMOD"
+              }
+            },
+            "after": 2
+          },
+          {
+            "flags": 0,
+            "json": {
+              "filesystem": {
+                "name": "f1",
+                "type": "EVENT_TYPE_WRITE"
+              }
+            },
+            "after": 2
+          },
+          {
+            "flags": 0,
+            "json": {
+              "filesystem": {
+                "name": "f2",
+                "type": "EVENT_TYPE_CREATE"
+              }
+            },
+            "after": 4
+          },
+          {
+            "flags": 0,
+            "json": {
+              "filesystem": {
+                "name": "f2",
+                "type": "EVENT_TYPE_CHMOD"
+              }
+            },
+            "after": 4
+          },
+          {
+            "flags": 0,
+            "json": {
+              "filesystem": {
+                "name": "f2",
+                "type": "EVENT_TYPE_WRITE"
+              }
+            },
+            "after": 4
+          }
+        ],
+        "client_cancelled": true
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/files?path=%2Fhome%2Fuser%2Fcontract%2Fwatch_async%2Ff0",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate",
+          "user-agent": "e2b-python-sdk/2.62.1",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "content-type": "multipart/form-data; boundary=<boundary>"
+        },
+        "body": {
+          "parts": [
+            {
+              "name": "file",
+              "filename": "/home/user/contract/watch_async/f0",
+              "content_type": "application/octet-stream",
+              "text": "x"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "vary": "Origin",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": {
+          "text": "[{\"name\":\"f0\",\"path\":\"/home/user/contract/watch_async/f0\",\"type\":\"file\"}]"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/files?path=%2Fhome%2Fuser%2Fcontract%2Fwatch_async%2Ff1",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate",
+          "user-agent": "e2b-python-sdk/2.62.1",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "content-type": "multipart/form-data; boundary=<boundary>"
+        },
+        "body": {
+          "parts": [
+            {
+              "name": "file",
+              "filename": "/home/user/contract/watch_async/f1",
+              "content_type": "application/octet-stream",
+              "text": "x"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "vary": "Origin",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": {
+          "text": "[{\"name\":\"f1\",\"path\":\"/home/user/contract/watch_async/f1\",\"type\":\"file\"}]"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/files?path=%2Fhome%2Fuser%2Fcontract%2Fwatch_async%2Ff2",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate",
+          "user-agent": "e2b-python-sdk/2.62.1",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "content-type": "multipart/form-data; boundary=<boundary>"
+        },
+        "body": {
+          "parts": [
+            {
+              "name": "file",
+              "filename": "/home/user/contract/watch_async/f2",
+              "content_type": "application/octet-stream",
+              "text": "x"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "vary": "Origin",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": {
+          "text": "[{\"name\":\"f2\",\"path\":\"/home/user/contract/watch_async/f2\",\"type\":\"file\"}]"
+        }
+      }
+    }
+  ]
+}

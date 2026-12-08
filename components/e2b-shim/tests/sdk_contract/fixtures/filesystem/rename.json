@@ -1,0 +1,278 @@
+{
+  "scenario": "rename",
+  "sdk_version": "2.62.1",
+  "envd": "0.8.0 f32ee8a",
+  "http_version": "1.1",
+  "evidence": "measured: unmodified SDK -> transparent recorder -> real envd, no router",
+  "sdk_result": {
+    "rename": {
+      "returned": {
+        "name": "uno.txt",
+        "type": "file",
+        "path": "/home/user/contract/rename/uno.txt",
+        "metadata": null,
+        "size": 1,
+        "mode": 420,
+        "permissions": "-rw-r--r--",
+        "owner": "user",
+        "group": "user",
+        "modified_time": "2026-12-08T10:19:44.767525+00:00",
+        "symlink_target": null
+      }
+    },
+    "onto_existing": {
+      "returned": {
+        "name": "target.txt",
+        "type": "file",
+        "path": "/home/user/contract/rename/target.txt",
+        "metadata": null,
+        "size": 1,
+        "mode": 420,
+        "permissions": "-rw-r--r--",
+        "owner": "user",
+        "group": "user",
+        "modified_time": "2026-12-08T10:19:44.767525+00:00",
+        "symlink_target": null
+      }
+    },
+    "target_content": {
+      "returned": "1"
+    },
+    "missing_source": {
+      "raised": "FileNotFoundException",
+      "message": "source file not found: rename /home/user/contract/rename/nope /home/user/contract/rename/nope2: no such file or directory"
+    }
+  },
+  "transactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/files?path=%2Fhome%2Fuser%2Fcontract%2Frename%2Fone.txt",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate",
+          "user-agent": "e2b-python-sdk/2.62.1",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "content-type": "multipart/form-data; boundary=<boundary>"
+        },
+        "body": {
+          "parts": [
+            {
+              "name": "file",
+              "filename": "/home/user/contract/rename/one.txt",
+              "content_type": "text/plain",
+              "text": "1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "vary": "Origin",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": {
+          "text": "[{\"name\":\"one.txt\",\"path\":\"/home/user/contract/rename/one.txt\",\"type\":\"file\"}]"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/files?path=%2Fhome%2Fuser%2Fcontract%2Frename%2Ftarget.txt",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate",
+          "user-agent": "e2b-python-sdk/2.62.1",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "content-type": "multipart/form-data; boundary=<boundary>"
+        },
+        "body": {
+          "parts": [
+            {
+              "name": "file",
+              "filename": "/home/user/contract/rename/target.txt",
+              "content_type": "text/plain",
+              "text": "target"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "vary": "Origin",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": {
+          "text": "[{\"name\":\"target.txt\",\"path\":\"/home/user/contract/rename/target.txt\",\"type\":\"file\"}]"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/Move",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "source": "/home/user/contract/rename/one.txt",
+            "destination": "/home/user/contract/rename/uno.txt"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "entry": {
+              "name": "uno.txt",
+              "type": "FILE_TYPE_FILE",
+              "path": "/home/user/contract/rename/uno.txt",
+              "size": "1",
+              "mode": 420,
+              "permissions": "-rw-r--r--",
+              "owner": "user",
+              "group": "user",
+              "modifiedTime": "2026-12-08T10:19:44.767525062Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/Move",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "source": "/home/user/contract/rename/uno.txt",
+            "destination": "/home/user/contract/rename/target.txt"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "entry": {
+              "name": "target.txt",
+              "type": "FILE_TYPE_FILE",
+              "path": "/home/user/contract/rename/target.txt",
+              "size": "1",
+              "mode": 420,
+              "permissions": "-rw-r--r--",
+              "owner": "user",
+              "group": "user",
+              "modifiedTime": "2026-12-08T10:19:44.767525062Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/files?path=%2Fhome%2Fuser%2Fcontract%2Frename%2Ftarget.txt",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate",
+          "user-agent": "e2b-python-sdk/2.62.1",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983"
+        },
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "accept-ranges": "bytes",
+          "content-disposition": "inline; filename=target.txt",
+          "content-type": "text/plain; charset=utf-8",
+          "last-modified": "Tue, 08 Dec 2026 10:19:44 GMT",
+          "vary": "Accept-Encoding"
+        },
+        "body": {
+          "text": "1"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/Move",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "source": "/home/user/contract/rename/nope",
+            "destination": "/home/user/contract/rename/nope2"
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "code": "not_found",
+            "message": "source file not found: rename /home/user/contract/rename/nope /home/user/contract/rename/nope2: no such file or directory"
+          }
+        }
+      }
+    }
+  ]
+}

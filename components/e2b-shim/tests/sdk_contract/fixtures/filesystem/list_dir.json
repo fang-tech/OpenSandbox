@@ -1,0 +1,453 @@
+{
+  "scenario": "list_dir",
+  "sdk_version": "2.62.1",
+  "envd": "0.8.0 f32ee8a",
+  "http_version": "1.1",
+  "evidence": "measured: unmodified SDK -> transparent recorder -> real envd, no router",
+  "sdk_result": {
+    "depth_one": {
+      "returned": [
+        {
+          "name": "b",
+          "type": "dir",
+          "path": "/home/user/contract/list_dir/a/b",
+          "metadata": null,
+          "size": 4096,
+          "mode": 493,
+          "permissions": "drwxr-xr-x",
+          "owner": "user",
+          "group": "user",
+          "modified_time": "2026-12-08T10:19:44.172544+00:00",
+          "symlink_target": null
+        },
+        {
+          "name": "one.txt",
+          "type": "file",
+          "path": "/home/user/contract/list_dir/a/one.txt",
+          "metadata": null,
+          "size": 1,
+          "mode": 420,
+          "permissions": "-rw-r--r--",
+          "owner": "user",
+          "group": "user",
+          "modified_time": "2026-12-08T10:19:44.129545+00:00",
+          "symlink_target": null
+        }
+      ]
+    },
+    "depth_two": {
+      "returned": [
+        {
+          "name": "b",
+          "type": "dir",
+          "path": "/home/user/contract/list_dir/a/b",
+          "metadata": null,
+          "size": 4096,
+          "mode": 493,
+          "permissions": "drwxr-xr-x",
+          "owner": "user",
+          "group": "user",
+          "modified_time": "2026-12-08T10:19:44.172544+00:00",
+          "symlink_target": null
+        },
+        {
+          "name": "two.txt",
+          "type": "file",
+          "path": "/home/user/contract/list_dir/a/b/two.txt",
+          "metadata": null,
+          "size": 2,
+          "mode": 420,
+          "permissions": "-rw-r--r--",
+          "owner": "user",
+          "group": "user",
+          "modified_time": "2026-12-08T10:19:44.172544+00:00",
+          "symlink_target": null
+        },
+        {
+          "name": "one.txt",
+          "type": "file",
+          "path": "/home/user/contract/list_dir/a/one.txt",
+          "metadata": null,
+          "size": 1,
+          "mode": 420,
+          "permissions": "-rw-r--r--",
+          "owner": "user",
+          "group": "user",
+          "modified_time": "2026-12-08T10:19:44.129545+00:00",
+          "symlink_target": null
+        }
+      ]
+    },
+    "empty": {
+      "returned": []
+    },
+    "file": {
+      "raised": "InvalidArgumentException",
+      "message": "path is not a directory: /home/user/contract/list_dir/a/one.txt"
+    },
+    "missing": {
+      "raised": "FileNotFoundException",
+      "message": "path not found: lstat /home/user/contract/list_dir/missing: no such file or directory"
+    }
+  },
+  "transactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/files?path=%2Fhome%2Fuser%2Fcontract%2Flist_dir%2Fa%2Fone.txt",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate",
+          "user-agent": "e2b-python-sdk/2.62.1",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "content-type": "multipart/form-data; boundary=<boundary>"
+        },
+        "body": {
+          "parts": [
+            {
+              "name": "file",
+              "filename": "/home/user/contract/list_dir/a/one.txt",
+              "content_type": "text/plain",
+              "text": "1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "vary": "Origin",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": {
+          "text": "[{\"name\":\"one.txt\",\"path\":\"/home/user/contract/list_dir/a/one.txt\",\"type\":\"file\"}]"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/files?path=%2Fhome%2Fuser%2Fcontract%2Flist_dir%2Fa%2Fb%2Ftwo.txt",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate",
+          "user-agent": "e2b-python-sdk/2.62.1",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "content-type": "multipart/form-data; boundary=<boundary>"
+        },
+        "body": {
+          "parts": [
+            {
+              "name": "file",
+              "filename": "/home/user/contract/list_dir/a/b/two.txt",
+              "content_type": "text/plain",
+              "text": "22"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "vary": "Origin",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": {
+          "text": "[{\"name\":\"two.txt\",\"path\":\"/home/user/contract/list_dir/a/b/two.txt\",\"type\":\"file\"}]"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/MakeDir",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/list_dir/empty"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "entry": {
+              "name": "empty",
+              "type": "FILE_TYPE_DIRECTORY",
+              "path": "/home/user/contract/list_dir/empty",
+              "size": "4096",
+              "mode": 493,
+              "permissions": "drwxr-xr-x",
+              "owner": "user",
+              "group": "user",
+              "modifiedTime": "2026-12-08T10:19:44.214542290Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/ListDir",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/list_dir/a",
+            "depth": 1
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "entries": [
+              {
+                "name": "b",
+                "type": "FILE_TYPE_DIRECTORY",
+                "path": "/home/user/contract/list_dir/a/b",
+                "size": "4096",
+                "mode": 493,
+                "permissions": "drwxr-xr-x",
+                "owner": "user",
+                "group": "user",
+                "modifiedTime": "2026-12-08T10:19:44.172543599Z"
+              },
+              {
+                "name": "one.txt",
+                "type": "FILE_TYPE_FILE",
+                "path": "/home/user/contract/list_dir/a/one.txt",
+                "size": "1",
+                "mode": 420,
+                "permissions": "-rw-r--r--",
+                "owner": "user",
+                "group": "user",
+                "modifiedTime": "2026-12-08T10:19:44.129544939Z"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/ListDir",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/list_dir/a",
+            "depth": 2
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "entries": [
+              {
+                "name": "b",
+                "type": "FILE_TYPE_DIRECTORY",
+                "path": "/home/user/contract/list_dir/a/b",
+                "size": "4096",
+                "mode": 493,
+                "permissions": "drwxr-xr-x",
+                "owner": "user",
+                "group": "user",
+                "modifiedTime": "2026-12-08T10:19:44.172543599Z"
+              },
+              {
+                "name": "two.txt",
+                "type": "FILE_TYPE_FILE",
+                "path": "/home/user/contract/list_dir/a/b/two.txt",
+                "size": "2",
+                "mode": 420,
+                "permissions": "-rw-r--r--",
+                "owner": "user",
+                "group": "user",
+                "modifiedTime": "2026-12-08T10:19:44.172543599Z"
+              },
+              {
+                "name": "one.txt",
+                "type": "FILE_TYPE_FILE",
+                "path": "/home/user/contract/list_dir/a/one.txt",
+                "size": "1",
+                "mode": 420,
+                "permissions": "-rw-r--r--",
+                "owner": "user",
+                "group": "user",
+                "modifiedTime": "2026-12-08T10:19:44.129544939Z"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/ListDir",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/list_dir/empty",
+            "depth": 1
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {}
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/ListDir",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/list_dir/a/one.txt",
+            "depth": 1
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "code": "invalid_argument",
+            "message": "path is not a directory: /home/user/contract/list_dir/a/one.txt"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/ListDir",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/list_dir/missing",
+            "depth": 1
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "code": "not_found",
+            "message": "path not found: lstat /home/user/contract/list_dir/missing: no such file or directory"
+          }
+        }
+      }
+    }
+  ]
+}

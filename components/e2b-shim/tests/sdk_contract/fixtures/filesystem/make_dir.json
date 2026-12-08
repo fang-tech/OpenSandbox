@@ -1,0 +1,176 @@
+{
+  "scenario": "make_dir",
+  "sdk_version": "2.62.1",
+  "envd": "0.8.0 f32ee8a",
+  "http_version": "1.1",
+  "evidence": "measured: unmodified SDK -> transparent recorder -> real envd, no router",
+  "sdk_result": {
+    "new": {
+      "returned": true
+    },
+    "existing": {
+      "returned": false
+    },
+    "over_file": {
+      "raised": "InvalidArgumentException",
+      "message": "path already exists but it is not a directory: /home/user/contract/make_dir/file"
+    }
+  },
+  "transactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/files?path=%2Fhome%2Fuser%2Fcontract%2Fmake_dir%2Ffile",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate",
+          "user-agent": "e2b-python-sdk/2.62.1",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "content-type": "multipart/form-data; boundary=<boundary>"
+        },
+        "body": {
+          "parts": [
+            {
+              "name": "file",
+              "filename": "/home/user/contract/make_dir/file",
+              "content_type": "application/octet-stream",
+              "text": "f"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "vary": "Origin",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": {
+          "text": "[{\"name\":\"file\",\"path\":\"/home/user/contract/make_dir/file\",\"type\":\"file\"}]"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/MakeDir",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/make_dir/a/b"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "entry": {
+              "name": "b",
+              "type": "FILE_TYPE_DIRECTORY",
+              "path": "/home/user/contract/make_dir/a/b",
+              "size": "4096",
+              "mode": 493,
+              "permissions": "drwxr-xr-x",
+              "owner": "user",
+              "group": "user",
+              "modifiedTime": "2026-12-08T10:19:44.001548927Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/MakeDir",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/make_dir/a/b"
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "code": "already_exists",
+            "message": "directory already exists: /home/user/contract/make_dir/a/b"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/MakeDir",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/make_dir/file"
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "code": "invalid_argument",
+            "message": "path already exists but it is not a directory: /home/user/contract/make_dir/file"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,344 @@
+{
+  "scenario": "stat",
+  "sdk_version": "2.62.1",
+  "envd": "0.8.0 f32ee8a",
+  "http_version": "1.1",
+  "evidence": "measured: unmodified SDK -> transparent recorder -> real envd, no router",
+  "sdk_result": {
+    "exists_file": {
+      "returned": true
+    },
+    "exists_missing": {
+      "returned": false
+    },
+    "get_info_file": {
+      "returned": {
+        "name": "f.txt",
+        "type": "file",
+        "path": "/home/user/contract/stat/f.txt",
+        "metadata": null,
+        "size": 3,
+        "mode": 420,
+        "permissions": "-rw-r--r--",
+        "owner": "user",
+        "group": "user",
+        "modified_time": "2026-12-08T10:19:44.469534+00:00",
+        "symlink_target": null
+      }
+    },
+    "get_info_dir": {
+      "returned": {
+        "name": "d",
+        "type": "dir",
+        "path": "/home/user/contract/stat/d",
+        "metadata": null,
+        "size": 4096,
+        "mode": 493,
+        "permissions": "drwxr-xr-x",
+        "owner": "user",
+        "group": "user",
+        "modified_time": "2026-12-08T10:19:44.510533+00:00",
+        "symlink_target": null
+      }
+    },
+    "get_info_missing": {
+      "raised": "FileNotFoundException",
+      "message": "file not found: lstat /home/user/contract/stat/missing: no such file or directory"
+    }
+  },
+  "transactions": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/files?path=%2Fhome%2Fuser%2Fcontract%2Fstat%2Ff.txt",
+        "headers": {
+          "accept": "*/*",
+          "accept-encoding": "gzip, deflate",
+          "user-agent": "e2b-python-sdk/2.62.1",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "content-type": "multipart/form-data; boundary=<boundary>"
+        },
+        "body": {
+          "parts": [
+            {
+              "name": "file",
+              "filename": "/home/user/contract/stat/f.txt",
+              "content_type": "text/plain",
+              "text": "two"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "vary": "Origin",
+          "content-type": "text/plain; charset=utf-8"
+        },
+        "body": {
+          "text": "[{\"name\":\"f.txt\",\"path\":\"/home/user/contract/stat/f.txt\",\"type\":\"file\"}]"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/MakeDir",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/stat/d"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "entry": {
+              "name": "d",
+              "type": "FILE_TYPE_DIRECTORY",
+              "path": "/home/user/contract/stat/d",
+              "size": "4096",
+              "mode": 493,
+              "permissions": "drwxr-xr-x",
+              "owner": "user",
+              "group": "user",
+              "modifiedTime": "2026-12-08T10:19:44.510533069Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/Stat",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/stat/f.txt"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "entry": {
+              "name": "f.txt",
+              "type": "FILE_TYPE_FILE",
+              "path": "/home/user/contract/stat/f.txt",
+              "size": "3",
+              "mode": 420,
+              "permissions": "-rw-r--r--",
+              "owner": "user",
+              "group": "user",
+              "modifiedTime": "2026-12-08T10:19:44.469534346Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/Stat",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/stat/missing"
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "code": "not_found",
+            "message": "file not found: lstat /home/user/contract/stat/missing: no such file or directory"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/Stat",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/stat/f.txt"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "entry": {
+              "name": "f.txt",
+              "type": "FILE_TYPE_FILE",
+              "path": "/home/user/contract/stat/f.txt",
+              "size": "3",
+              "mode": 420,
+              "permissions": "-rw-r--r--",
+              "owner": "user",
+              "group": "user",
+              "modifiedTime": "2026-12-08T10:19:44.469534346Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/Stat",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/stat/d"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "entry": {
+              "name": "d",
+              "type": "FILE_TYPE_DIRECTORY",
+              "path": "/home/user/contract/stat/d",
+              "size": "4096",
+              "mode": 493,
+              "permissions": "drwxr-xr-x",
+              "owner": "user",
+              "group": "user",
+              "modifiedTime": "2026-12-08T10:19:44.510533069Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/filesystem.Filesystem/Stat",
+        "headers": {
+          "user-agent": "connectrpc/0.12.1",
+          "connect-protocol-version": "1",
+          "accept-encoding": "identity",
+          "content-encoding": "identity",
+          "content-type": "application/json",
+          "connect-timeout-ms": "60000",
+          "x-access-token": "fixture-envd-access-token",
+          "e2b-sandbox-id": "fixture-sandbox",
+          "e2b-sandbox-port": "49983",
+          "accept": "*/*"
+        },
+        "body": {
+          "json": {
+            "path": "/home/user/contract/stat/missing"
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "accept-encoding": "gzip",
+          "content-type": "application/json",
+          "vary": "Origin"
+        },
+        "body": {
+          "json": {
+            "code": "not_found",
+            "message": "file not found: lstat /home/user/contract/stat/missing: no such file or directory"
+          }
+        }
+      }
+    }
+  ]
+}

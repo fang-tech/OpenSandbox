@@ -101,13 +101,34 @@ python3 tests/real-envd/run.py \
   --transport h1
 ```
 
-The launcher copies inputs into the build directory, records the inspected container identity and isolation settings, and removes the container and temporary image on success, failure or interruption. Build directories retain the fixture inputs. Capture the launcher output to keep the build and test logs. Build, SDK and Docker operations have timeouts. Only synthetic identities and data are used. The fixed SDK sends `api_url` to the adapter and `sandbox_url` to the router with both retry layers disabled. `--transport h1` (default) points `sandbox_url` at the plain router with `http_version="1.1"`. `--transport h2` points it at the TLS front with the SDK's default HTTP version and trusts the test CA through `SSL_CERT_FILE`; the SDK then negotiates HTTP/2 by ALPN for RPCs and uploads, while `files.read` stays on HTTP/1.1 because the SDK pins file downloads to it.
+The launcher copies inputs into the build directory, records the inspected container identity and isolation settings, and removes the container and temporary image on success, failure or interruption. Build directories retain the fixture inputs. Capture the launcher output to keep the build and test logs. Build, SDK and Docker operations have timeouts. Only synthetic identities and data are used. The fixed SDK sends `api_url` to the adapter and `sandbox_url` to the router with both retry layers disabled. `--transport h1` (default) points `sandbox_url` at the plain router with `http_version="1.1"`. `--transport h2` points it at the TLS front with the SDK's default HTTP version and trusts the test CA through `SSL_CERT_FILE`; the SDK then negotiates HTTP/2 by ALPN for RPCs and uploads, while `files.read` stays on HTTP/1.1 because the SDK pins file downloads to it. `--transport direct` points `sandbox_url` at envd itself with `http_version="1.1"`, bypassing the router, as a baseline for envd's own behavior; it skips the checks that only concern the router (upstream connection release and route denial after kill).
 
 The container runs envd with `-isnotfc -no-cgroups`. Upstream envd requires root to switch command credentials and manage file ownership. The container drops all capabilities, then adds only `SETUID`, `SETGID`, `DAC_OVERRIDE` and `CHOWN`; commands and files use the dedicated `user` account under `/home/user`. No privileged container or Docker socket is needed. The daemon's all-interface listener is checked against a Linux Docker container with only a loopback interface before execution. Do not use `devstack --real-envd` outside the launcher or weaken these isolation settings. Each daemon admits only one native allocation, including after deletion, and has a 180-second lifetime. The default devstack remains a fake backend.
 
 The synthetic exercise checks create, stdout/stderr, zero and nonzero exit codes, the SDK’s command deadline exception, text and binary write/read, overwrite, missing files, the filesystem RPCs (`make_dir`, `list`, `exists`, `get_info`, `rename`, `remove`, including existing, file and missing paths), sync `watch_dir` events and stop, async `watch_dir` delivery of each event while the stream stays open, incremental command output, a disconnected command stream releasing its envd connection without stalling a sibling stream, a 64 MiB upload and download checked by SHA-256, kill, route denial after kill, a second allocation returning HTTP 409 with `lifecycle_conflict`, and, for `h2`, the negotiated protocol of every request with one HTTP/2 connection per SDK client. The SDK builds the async client from the created sandbox's fields because the fixture admits one allocation and the adapter does not support connect. The container lacks `CAP_KILL`, so envd cannot signal `user` processes and the check stops them with a `kill` command instead of `commands.kill`. Local execution passed on a Colima Linux/aarch64 VM, with an arm64 shim and Python image running the Linux/amd64 envd binary. This does not validate native amd64 hardware, KVM, Firecracker, Fast Sandbox, production native lifecycle behavior or the official release binary. After kill, this fixture currently returns router HTTP 503 to file requests; denial is observed, but the error mapping remains a separate production-shim review item. The fake native backend retains the terminated sandbox record. Container teardown terminates envd.
 
 When the one-second command deadline elapsed, the SDK raised `TimeoutException`. In a separate run of this fixture, the five-second sleep process was still present two seconds after the exception. Callers cannot infer process-tree termination from the SDK exception.
+
+### SDK filesystem contract fixtures
+
+`tests/sdk_contract/` pins the wire exchange between the unmodified SDK and real envd for the filesystem methods (`make_dir`, `list`, `exists`, `get_info`, `rename`, `remove`, sync and async `watch_dir`). `filesystem_scenarios.py` defines the SDK calls. Each fixture under `fixtures/filesystem/` holds one scenario's SDK result and its ordered requests and envd responses: JSON bodies, multipart parts, Connect stream frames with the number of completed requests each frame followed, and whether the client cancelled the stream. Access tokens and sandbox IDs are replaced with fixed placeholders; `date` headers are dropped.
+
+`test_filesystem.py` replays each fixture from a local stub, runs the same scenario and asserts that the SDK sends the recorded requests and returns the recorded result. It needs only Python, `pytest` and `e2b==2.62.1`; no envd, Docker or network:
+
+```bash
+python -m pytest tests/sdk_contract
+```
+
+To re-record the fixtures from real envd, run the launcher in capture mode. In the isolated container, `capture.py` sends the SDK's envd traffic through a recording proxy straight to envd, without the router, and the launcher copies the fixtures out:
+
+```bash
+python3 tests/real-envd/run.py \
+  --envd /absolute/path/to/envd.f32ee8a2 \
+  --work-dir /absolute/path/to/disposable-build-directory \
+  --capture-fixtures tests/sdk_contract/fixtures/filesystem
+```
+
+The recording proxy drops `Accept-Encoding` toward envd so responses are recorded uncompressed. Re-recorded fixtures differ in file modification times and stream frame positions.
 
 ### Manual GitHub Actions run
 

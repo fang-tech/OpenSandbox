@@ -23,8 +23,9 @@ import urllib.error
 import urllib.request
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--transport', choices=['h1', 'h2'], default='h1')
+parser.add_argument('--transport', choices=['h1', 'h2', 'direct'], default='h1')
 transport = parser.parse_args().transport
+routed = transport != 'direct'
 
 os.environ['E2B_CONNECTION_RETRIES'] = '0'
 from e2b import AsyncSandbox, Sandbox
@@ -84,7 +85,7 @@ try:
         os.environ['SSL_CERT_FILE'] = ca.name
         options['sandbox_url'] = c['router_tls_url']
     else:
-        options['sandbox_url'] = c['router_url']
+        options['sandbox_url'] = c['router_url'] if routed else 'http://127.0.0.1:49983'
         options['http_version'] = '1.1'
     print('TRANSPORT ' + transport + ' sandbox_url=' + options['sandbox_url'], flush=True)
     s = Sandbox.create(**options)
@@ -200,7 +201,7 @@ try:
             baseline = envd_connections()
             arrivals = []
             handle = await a.files.watch_dir(root + '/aw', on_event=lambda e: arrivals.append((time.monotonic(), e.type, e.name)), timeout=0)
-            assert envd_connections() == baseline + 1
+            assert not routed or envd_connections() == baseline + 1
             lags = []
             for i in range(5):
                 sent = time.monotonic()
@@ -213,7 +214,7 @@ try:
                 await asyncio.sleep(0.3)
             print('OBSERVED async watch per-event lag seconds: ' + repr(lags), flush=True)
             await handle.stop()
-            assert wait_for(lambda: envd_connections() == baseline, 3), 'router kept envd stream open after stop'
+            assert not routed or wait_for(lambda: envd_connections() == baseline, 3), 'router kept envd stream open after stop'
         asyncio.run(run())
     check('async watch_dir streams each event before the next write and stop releases upstream', async_watch)
     def flush():
@@ -231,10 +232,10 @@ try:
             ticks = []
             ticker = await a.commands.run('while true; do echo tick; sleep 0.2; done', background=True, on_stdout=lambda line: ticks.append(time.monotonic()))
             sleeper = await a.commands.run('sleep 60', background=True)
-            assert wait_for(lambda: envd_connections() == baseline + 2, 3), envd_connections()
+            assert not routed or wait_for(lambda: envd_connections() == baseline + 2, 3), envd_connections()
             await sleeper.disconnect()
             released = time.monotonic()
-            while envd_connections() != baseline + 1:
+            while routed and envd_connections() != baseline + 1:
                 assert time.monotonic() - released < 3, 'disconnect did not release upstream: %d' % envd_connections()
                 await asyncio.sleep(0.05)
             seen = len(ticks)
@@ -242,7 +243,7 @@ try:
             assert len(ticks) >= seen + 3, 'sibling stream stalled after cancel: %d -> %d' % (seen, len(ticks))
             assert await a.files.exists(home)
             await a.commands.run('kill %d %d' % (sleeper.pid, ticker.pid))
-            assert wait_for(lambda: envd_connections() == baseline, 5), envd_connections()
+            assert not routed or wait_for(lambda: envd_connections() == baseline, 5), envd_connections()
         asyncio.run(run())
     check('client cancel releases only its stream', cancel)
     def upload():
@@ -268,7 +269,8 @@ try:
             print('OBSERVED post-kill router status 503', flush=True)
             return
         raise AssertionError('route still accessible after kill')
-    check('route revoked after kill', after_kill)
+    if routed:
+        check('route revoked after kill', after_kill)
     # The same daemon must never receive another allocation, even after kill.
     request = urllib.request.Request(c['api_url']+'/v2/sandboxes', data=b'{"templateID":"base","timeout":60}', headers={'X-API-KEY': c['api_key'], 'Content-Type':'application/json'})
     try:
@@ -286,7 +288,7 @@ try:
         summary = collections.Counter((e['proto'], e['method'], e['path']) for e in entries)
         print('OBSERVED TLS front requests: ' + json.dumps(sorted([list(k) + [n] for k, n in summary.items()])), flush=True)
         print('OBSERVED TLS front client connections: %d' % len({e['remote'] for e in entries}), flush=True)
-        if transport == 'h1':
+        if transport != 'h2':
             assert entries == [], entries
             return
         rpc = [e for e in entries if e['path'].startswith(('/process.', '/filesystem.'))]
