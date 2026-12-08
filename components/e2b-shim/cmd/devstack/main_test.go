@@ -16,16 +16,21 @@ package main
 
 import (
 	"bytes"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 
 	"github.com/alibaba/opensandbox/e2b-shim/internal/fakeenvd"
+	"github.com/alibaba/opensandbox/e2b-shim/pkg/config"
 )
 
 func TestLifecycle(t *testing.T) {
@@ -40,8 +45,14 @@ func TestLifecycle(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &c); err != nil {
 		t.Fatal(err)
 	}
-	if len(c) != 4 || c["api_url"] == "" || c["router_url"] == "" || c["api_key"] == "" || c["template"] == "" {
-		t.Fatal("expected exactly the four public fixture fields")
+	fields := []string{"api_url", "router_url", "router_tls_url", "router_tls_ca", "router_tls_access_log", "api_key", "template"}
+	if len(c) != len(fields) {
+		t.Fatalf("got %d fixture fields, want %d", len(c), len(fields))
+	}
+	for _, f := range fields {
+		if c[f] == "" {
+			t.Fatalf("missing fixture field %s", f)
+		}
 	}
 	url := c["api_url"] + "/v2/sandboxes"
 	var previousID, previousToken string
@@ -160,5 +171,46 @@ func TestRealIsolationRejectsHost(t *testing.T) {
 	}
 	if err := realIsolation(); err == nil {
 		t.Fatal("accepted host execution")
+	}
+}
+
+func TestTLSFrontNegotiatesHTTP2(t *testing.T) {
+	var out bytes.Buffer
+	closeStack, err := start(&out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeStack()
+	var c map[string]string
+	if err := json.Unmarshal(out.Bytes(), &c); err != nil {
+		t.Fatal(err)
+	}
+	roots := x509.NewCertPool()
+	if !roots.AppendCertsFromPEM([]byte(c["router_tls_ca"])) {
+		t.Fatal("invalid fixture CA")
+	}
+	for _, tc := range []struct {
+		http2 bool
+		proto string
+	}{{true, "HTTP/2.0"}, {false, "HTTP/1.1"}} {
+		transport := &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots}, Protocols: new(http.Protocols)}
+		transport.Protocols.SetHTTP1(!tc.http2)
+		transport.Protocols.SetHTTP2(tc.http2)
+		resp, err := (&http.Client{Transport: transport}).Get(c["router_tls_url"] + config.HealthPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		transport.CloseIdleConnections()
+		if resp.StatusCode != http.StatusOK || resp.Proto != tc.proto {
+			t.Fatalf("health = %d over %s, want 200 over %s", resp.StatusCode, resp.Proto, tc.proto)
+		}
+	}
+	logged, err := os.ReadFile(c["router_tls_access_log"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(logged), `"proto":"HTTP/2.0"`) || !strings.Contains(string(logged), `"proto":"HTTP/1.1"`) {
+		t.Fatalf("access log lacks negotiated protocols: %s", logged)
 	}
 }

@@ -22,6 +22,7 @@ import uuid
 parser = argparse.ArgumentParser()
 parser.add_argument('--envd', type=Path, required=True)
 parser.add_argument('--work-dir', type=Path, required=True)
+parser.add_argument('--transport', choices=['h1', 'h2'], default='h1')
 args = parser.parse_args()
 if hashlib.sha256(args.envd.read_bytes()).hexdigest() != '2d4afdd91fee4fbb5c2de528e7d3488fd3ad33a89fc85f32feda98a06459c5a5':
     raise SystemExit('unexpected envd artifact')
@@ -50,13 +51,13 @@ def terminate(signum, _frame):
 signal.signal(signal.SIGTERM, terminate)
 try:
     subprocess.run(['docker', 'build', '-t', image, str(context)], check=True, timeout=300)
-    subprocess.run(['docker', 'create', '--name', name, '--network=none', '--cap-drop=ALL', '--cap-add=SETUID', '--cap-add=SETGID', '--cap-add=DAC_OVERRIDE', '--cap-add=CHOWN', '--security-opt=no-new-privileges', '--pids-limit=128', '--memory=512m', image], check=True, timeout=30)
+    subprocess.run(['docker', 'create', '--name', name, '--network=none', '--cap-drop=ALL', '--cap-add=SETUID', '--cap-add=SETGID', '--cap-add=DAC_OVERRIDE', '--cap-add=CHOWN', '--security-opt=no-new-privileges', '--pids-limit=128', '--memory=512m', image, '--transport', args.transport], check=True, timeout=30)
     info = json.loads(subprocess.check_output(['docker', 'inspect', name], text=True))[0]
     h = info['HostConfig']
     if h['NetworkMode'] != 'none' or h['Privileged'] or info['Mounts'] or h['PortBindings']:
         raise SystemExit('unexpected container isolation settings')
     print(json.dumps({'docker_vm_arch': arch, 'envd_arch':'linux/amd64', 'shim_arch':goarch, 'image': info['Image'], 'network':h['NetworkMode'], 'mounts':info['Mounts'], 'user': info['Config']['User'] or 'root', 'cap_add':h['CapAdd'], 'cap_drop':h['CapDrop'], 'privileged':h['Privileged'], 'security_opt':h['SecurityOpt'], 'ports':h['PortBindings']}), flush=True)
-    subprocess.run(['docker', 'start', '-a', name], check=True, timeout=130)
+    subprocess.run(['docker', 'start', '-a', name], check=True, timeout=190)
     code = int(subprocess.check_output(['docker', 'inspect', '-f', '{{.State.ExitCode}}', name], text=True))
     if code:
         raise SystemExit(code)

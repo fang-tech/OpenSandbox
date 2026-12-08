@@ -61,7 +61,7 @@ func runReal() error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	ctx, cancel := context.WithTimeout(ctx, 120*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 180*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "/fixture/envd", "-isnotfc", "-no-cgroups")
 	cmd.Stderr = os.Stderr

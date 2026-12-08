@@ -42,10 +42,15 @@ func start(out io.Writer) (func(), error) { return startWithEndpoint(out, "") }
 
 func startWithEndpoint(out io.Writer, endpoint string) (closeStack func(), err error) {
 	var servers []*httptest.Server
+	var accessFile *os.File
 	closeStack = func() {
 		for i := len(servers) - 1; i >= 0; i-- {
 			servers[i].CloseClientConnections()
 			servers[i].Close()
+		}
+		if accessFile != nil {
+			accessFile.Close()
+			os.Remove(accessFile.Name())
 		}
 	}
 	defer func() {
@@ -113,13 +118,27 @@ func startWithEndpoint(out io.Writer, endpoint string) (closeStack func(), err e
 	if err != nil {
 		return
 	}
-	rs := serve(rh)
+	rs := httptest.NewUnstartedServer(rh)
+	rs.Config.Protocols = new(http.Protocols)
+	rs.Config.Protocols.SetHTTP1(true)
+	rs.Config.Protocols.SetUnencryptedHTTP2(true)
+	rs.Start()
+	servers = append(servers, rs)
+	accessFile, err = os.CreateTemp("", "e2b-devstack-tls-access-*.jsonl")
+	if err != nil {
+		return
+	}
+	front, caPEM, err := newTLSFront(rs.URL, accessFile)
+	if err != nil {
+		return
+	}
+	servers = append(servers, front)
 	ah, err := adapter.New(adapter.Options{Config: cfg, Native: nc, Initializer: envdinit.New(nil), Admission: rh, Logger: logger})
 	if err != nil {
 		return
 	}
 	as := serve(service.NewHandlerWithExtra(ah.Mount))
-	err = json.NewEncoder(out).Encode(map[string]string{"api_url": as.URL + cfg.CompatPrefix, "router_url": rs.URL, "api_key": "devstack-public-test-key", "template": "base"})
+	err = json.NewEncoder(out).Encode(map[string]string{"api_url": as.URL + cfg.CompatPrefix, "router_url": rs.URL, "router_tls_url": front.URL, "router_tls_ca": string(caPEM), "router_tls_access_log": accessFile.Name(), "api_key": "devstack-public-test-key", "template": "base"})
 	return
 }
 
